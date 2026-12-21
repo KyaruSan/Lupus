@@ -1,393 +1,69 @@
-# Changelog
+# Changelog / История изменений
 
 ## 0.7.0
 
-Релиз V0.7.0 — «инструментальная» итерация: ядро интерпретатора не менялось,
-появились инфраструктура проверки качества и release-гейты.
+Релиз V0.7.0 — инфраструктурная итерация: ядро интерпретатора не менялось, добавлены инструменты качества и release-гейты.
 
-### Тесты
+### Тесты и CI
+- Grammar-based генератор `src/generator.rs`: заявленная валидность 43.79% → 100%; проверено 10 000/10 000 exit 0.
+- Property-based тесты `src/property.rs`: 9 свойств, 1000 прогонов.
+- AST shrinking `src/shrinker.rs`: пример 500 строк → 1.
+- Differential fuzzing: 182 всего, 165 сравнено, 159 identical, 6 expected, 0 unexpected, 17 skipped.
+- Добавлен `release-gates`; GC-пауза проверяется в release-профиле с порогом 20 000 µs.
+- Подробности: [Release Notes](./RELEASE_NOTES.md), [ERRATA §18](./docs/ERRATA.md#18-v07-проверка-паузы-gc-в-release-профиле).
 
-- Grammar-based генератор `src/generator.rs`: валидность программ
-  **43.79% → 100%**.
-- Property-based тесты `src/property.rs`: **9 свойств** семантики.
-- Shrinking на уровне AST `src/shrinker.rs`: 500 строк → **1 строка**.
-- Differential fuzzing `src/differential.rs`: **165** сравнений с V0.5.2,
-  **0 unexpected**.
-- Порог паузы GC в `tests/memory.rs::memory_leak_containers` поднят до
-  **20 000 µs**; проверка утечки не менялась.
+### Checks
+- `cargo test --locked --no-fail-fast`: 321 passed / 0 failed (debug и release).
+- clippy и fmt чистые; `validate_tasks.py`: 100/100.
+- CI run `40913572803`: `gate`, `release-gates`, `windows-build` — success.
 
-### CI
-
-- Новый `release-gates` job в CI: release-прогон по `memory`,
-  `gc_performance`, `property`, `differential` и `shrinker`.
-- Проверка паузы GC выполняется только в release-сборке и раньше не
-  покрывалась CI (см. ERRATA §18).
+### Checks (English)
+- `cargo test --locked --no-fail-fast`: 321 passed / 0 failed (debug and release).
+- clippy and fmt clean; `validate_tasks.py`: 100/100.
+- CI run `40913572803`: `gate`, `release-gates`, and `windows-build` succeeded.
 
 ## 0.6.0
 
-Релиз V0.6: новая семантика логики и типов, консервативный GC, сеть,
-асинхронность и публичный host-API для встраивания. Версия фиксирует итог
-этапов A–F и release-гейты этапа G.
+Релиз V0.6 добавил новую семантику логики и типов, консервативный GC, сеть, асинхронность и host API для встраивания.
 
-### Семантика
+### Новое
+- `and`/`or` возвращают значения; `()` — пустой список; единая политика ошибок типов; `defstruct` проверяет известные типы полей.
+- GC mark-and-sweep, `(gc-collect)`, `LUPUS_GC_THRESHOLD`.
+- `texas` TCP/UDP и `lappland` для инъекции отказов/задержек.
+- `amiya` tasks/channels; `kennel` host API, профили `pure`/`core`/`full`, fuel и `lupus eval --import`.
+- Breaking changes и детали: [ERRATA §13–17](./docs/ERRATA.md).
 
-- `and`/`or` возвращают значение (семантика Scheme), действует единая политика
-  типов builtins и проверки конкретных типов в конструкторах `defstruct`
-  (ERRATA §13).
-
-### GC
-
-- Консервативный mark-and-sweep, разрыв циклов
-  `env → container → closure` (GH-47), встроенная `(gc-collect)` и настраиваемый
-  порог `LUPUS_GC_THRESHOLD` (ERRATA §14).
-
-### Сеть
-
-- Пакет `texas` по §3.3 спецификации и короткие алиасы; `lappland/malice` и
-  `lappland/delay` с детерминированным сидом `LUPUS_MALICE_SEED` (ERRATA §15).
-
-### Асинхронность
-
-- Пакет `amiya` по §3.5, маршалинг через `SendValue` и snapshot-семантика
-  `amiya/spawn` (ERRATA §16).
-
-### Встраивание
-
-- Публичный `lupus::kennel`: профили `pure`/`core`/`full`, host-нативы,
-  fuel-лимит (GH-35, GH-36), `set-fuel!` и `lupus eval --import` (ERRATA §17).
-
-### BREAKING
-
-- `and`/`or` возвращают значение, а не только булево.
-- `()` — литерал пустого списка, а не `none`.
-- `head`/`tail`/`nth`/`empty?`/`contains?`/`length` на неверном типе дают
-  `type-mismatch`, а не `none`.
-- Конструкторы `defstruct` проверяют конкретные типы полей.
-
-Семантика V0.6 подробно описана в [ERRATA §13](./docs/ERRATA.md) и
-разделе «BREAKING CHANGES V0.6»; сценарии, для которых oracle v0.4.0 не
-является эталоном, перечислены в `skip_reason` (`tests/oracle.rs`).
-
-### Тесты
-
-`cargo test` — 285 тестов в 22 сьютах, включая 3 LiF-гейта; clippy и fmt
-проходят без предупреждений, fuzz-гейт — 10 000 программ без паник.
+### New (English)
+- `and`/`or` return operand values; `()` is an empty list; builtin type errors are consistent; `defstruct` validates known field types.
+- Conservative mark-and-sweep GC, `(gc-collect)`, and `LUPUS_GC_THRESHOLD`.
+- `texas` TCP/UDP and `lappland` fault/delay injection.
+- `amiya` tasks/channels; `kennel` host API, `pure`/`core`/`full` profiles, fuel limits, and `lupus eval --import`.
+- See [ERRATA §§13–17](./docs/ERRATA.md) for details and breaking changes.
 
 ## 0.5.3
 
-Патч-релиз по итогам фаззинга и ревью NikoGPT: закрыта утечка памяти в кэше
-модулей, встроенные функции стали значениями первого класса, runtime-ошибки
-получили позицию в исходнике, добавлена фаззинг-инфраструктура.
+Закрыта утечка памяти в кэше модулей; builtins стали значениями первого класса, добавлены `list-filter`/`list-fold`, runtime-ошибки получили source location, добавлена cargo-fuzz инфраструктура. Подробнее: [Release Notes v0.5.3](https://github.com/KUARU-dotcom/Lupus/releases/tag/v0.5.3).
 
-### Исправления
-
-- **#45 (утечка памяти, major):** разорван `Rc`-цикл
-  `окружение → замыкание → окружение`, из-за которого каждое определение
-  с `lambda` в одном процессе теряло память. Замер на 20 000 прогонов одного
-  и того же исходника в одном процессе: было **+21 МБ**, стало **+0.2 МБ**
-  (уровень шума аллокатора). Внутреннее представление связей вынесено в
-  `StoredValue`: замыкание, захватившее ровно своё окружение, хранится как
-  `params + body + Weak<env>`; при чтении возвращается обычное
-  `Value::Closure` с сильным окружением. Публичный API (`Closure`, `Value`,
-  методы `Environment`) не менялся. Регрессия закреплена тестом
-  `tests/memory.rs::module_function_does_not_leak_module_environment`, который
-  краснеет без фикса.
-
-### Новое
-
-- **BUG-31 / BUG-42 (builtins как значения):** встроенные функции стали
-  значениями первого класса — новый вариант `Value::Native` и таблица
-  `builtins` вместо матча на ~300 строк. Работает передача встроенной функции
-  как аргумента и присваивание имени:
-
-  ```
-  (list-map (list 1 -2) abs)                            ; → (1 2)
-  (define f head) (f (list 1 2))                        ; → (some 1)
-  (import senko) (define root senko/sqrt) (root 81.0)   ; → 9.0
-  ```
-
-  Добавлены функции высшего порядка `list-filter` и `list-fold`.
-  Сообщения об арности теперь берут имя функции из таблицы.
-
-- **Фаззинг-инфраструктура:** добавлен `cargo-fuzz` с двумя таргетами
-  (`parse_eval` — лексер→парсер→интерпретатор, `lexer` — только лексер,
-  с проверкой инвариантов позиций) и workflow `.github/workflows/fuzz.yml`:
-  прогон по расписанию каждые 6 часов, затравка корпуса из `tests/golden` и
-  `examples`, сохранение артефактов, автосоздание issue при находке.
-  Таргет `parse_eval` пропускает входы с `exit`/`loop`/`while`/`for`, чтобы
-  легитимные бесконечные программы не считались находками.
-
-### Изменение поведения
-
-- **BUG-36 (location в runtime-ошибках):** runtime/lint/type-ошибки, возникшие
-  при вычислении узла AST, теперь содержат `location` с `line`, `col` и
-  `span`. Раньше `location` был `null` для всех фаз, кроме `lex`/`parse`.
-  `location = null` остаётся только для ошибок без привязки к исходнику:
-  `io-error` до разбора, отказ spawn, `no-tests-found`. Для парсеров JSON это
-  расширение схемы: поле появляется там, где раньше было `null`.
-
-### Внутреннее
-
-- **BUG-35 (типизированные ошибки):** удалён классификатор кодов по префиксу
-  русского текста (`Error::new` / `infer_code`). Все места вызова переведены
-  на явные хелперы (`Error::runtime`, `Error::arity`, `Error::type_mismatch`
-  и т.п.). Устранена хрупкая зависимость от формулировок сообщений.
-- **BUG-43 (семантика захвата в циклах):** поведение зафиксировано в
-  спецификации (§1.3, дополнение рев. 1.1) и ERRATA §10. `while` даёт позднее
-  связывание (как `while` в Python) — замыкания видят финальное значение;
-  `for` создаёт свежее окружение на итерацию (как `let` в JS). Это намеренная
-  семантика, не баг.
-
-### Тесты
-
-Новый `tests/memory.rs` (разрыв `Rc`-цикла), `tests/v06_builtins.rs`
-(builtins как значения, арность из таблицы), расширены `tests/errors.rs`
-(location в runtime) и `tests/integration.rs`. Итого **231 тест** (`cargo test`),
-clippy без предупреждений, fmt чистый.
+### 0.5.3 (English)
+Fixed a module-cache memory leak; builtins became first-class values; added `list-filter`/`list-fold`, source locations for runtime errors, and cargo-fuzz infrastructure. See the [v0.5.3 release](https://github.com/KUARU-dotcom/Lupus/releases/tag/v0.5.3).
 
 ## 0.5.2
 
-Патч-релиз по дельта-аудиту NikoGPT: комбинирующие знаки в идентификаторах,
-единая обработка usage-ошибок CLI, однодефисные флаги и граница числового
-токена.
+Исправлены combining marks в Unicode-идентификаторах, CLI usage exit codes, однодефисные флаги и буквенный хвост числа. См. [ERRATA §12](./docs/ERRATA.md).
 
-### Исправления
-
-- **BUG-45:** комбинирующие знаки Mn/Mc допускаются в продолжении
-  идентификатора (`ко́фе`, NFD-`café`), но не первым символом. Добавлена
-  компактная таблица `src/unicode_marks.rs`. Нормализация исходника не
-  выполняется; NFC и NFD — разные идентификаторы.
-- **BUG-46:** любая ошибка разбора вызова CLI (нет позиционного
-  файла/выражения, лишние позиционные, флаг без команды, вызов без аргументов)
-  завершается с кодом 2, печатает usage в stderr и оставляет stdout пустым.
-  Удалены пути «usage в stdout + код 1»; добавлен `usage_error()`.
-- **BUG-47:** токен `-` + буква (`-x`, `-я`) распознаётся как неизвестный флаг
-  и даёт код 2. Одиночный `-` и отрицательные числа (`-1`) остаются
-  позиционными.
-- **BUG-48:** символ identifier-start сразу после числа (`1a`) даёт
-  `unknown-token` с позицией; `1.5e3` и `2` разбираются как прежде, а `1 a`
-  через пробел остаётся двумя токенами.
-
-### ERRATA
-
-Задокументированы правила V0.5.2: комбинирующие знаки только в продолжении
-идентификатора, отсутствие нормализации, рекомендация ASCII-имён модулей,
-exit 2 для usage-ошибок, однодефисные флаги, граница числового токена и
-включение Nl в identifier-start по UAX31/Python
-([docs/ERRATA.md](./docs/ERRATA.md), §12).
-
-### Тесты
-
-LiF-корпус дополнен golden/negative-проверками комбинирующих знаков,
-числовых токенов и позиции `unknown-token`; CLI-тесты покрывают все
-usage-ошибки, `-x`, `eval "-1"` и сценарий дедупликации симлинков. Итого 217 тестов (`cargo test`).
+### 0.5.2 (English)
+Fixed combining marks in Unicode identifiers, CLI usage exit codes, single-dash flags, and numeric tokens followed by letters. See [ERRATA §12](./docs/ERRATA.md).
 
 ## 0.5.1
 
-Патч-релиз по итогам аудита: исправления тестовой системы, лексера, CLI и
-диагностик, а также Unicode-идентификаторы.
+Исправлены пустые тестовые наборы, обход симлинков, BOM, колонки Unicode, escape-последовательности и CLI ошибки; документирована семантика захвата циклов.
 
-### Исправления
-
-- **GH-24:** `lupus test` с нулём найденных тестов завершается с кодом 1 и
-  JSON-ошибкой `no-tests-found` (phase `runtime`); `test-summary` с `total=0`
-  не считается успехом.
-- **GH-30:** обход каталогов в `lupus test` не следует по симлинкам-каталогам;
-  файлы дедуплицируются по `fs::canonicalize`.
-- **GH-25:** UTF-8 BOM (U+FEFF) в начале источника пропускается лексером.
-- **GH-26:** `Location.col` считается в символах, байтовый `span` сохранён.
-- **GH-27:** escape `\uXXXX` собирает суррогатную пару в один scalar; одинокий
-  суррогат — `invalid-escape`.
-- **GH-29:** неизвестные escape-последовательности (`\q`) — `invalid-escape`
-  с позицией.
-- **GH-28:** неизвестный CLI-флаг — plain-text usage в stderr и код выхода 2.
-- **BUG-41:** ошибка `thread::Builder::spawn` возвращается как JSON `io-error`
-  (exit 1) вместо `.expect`.
-- **BUG-40:** README (RU/EN) ссылается на `results/`, добавлен раздел
-  «Бенчмарк» с таблицей моделей.
-- **GH-23:** Unicode-идентификаторы (§1.1, ревизия 1.1): Unicode alphabetic в
-  начале и продолжении имени; emoji и `/` вне правил идентификатора.
-- Документирована разница захвата переменных: `while` — позднее связывание,
-  `for` — значение итерации (ERRATA + README).
-
-### ERRATA
-
-Каталог кодов и правил расширен: `no-tests-found`, `invalid-escape`,
-exit 2 = ошибка использования CLI, `col` в символах / `span` в байтах, BOM,
-Unicode alphabetic в IDENTIFIER, две семантики захвата в циклах
-([docs/ERRATA.md](./docs/ERRATA.md), §10).
-
-### Тесты
-
-Карта покрытия дополнена positive/negative-ссылками на BOM, Unicode-идентификаторы,
-суррогатные пары, `invalid-escape` и позицию в символах. CLI-коды проверяются
-Rust-тестами (`[cli_codes]` в `tests/coverage_map.toml`).
+### 0.5.1 (English)
+Fixed empty test suites, symlink traversal, BOM handling, Unicode columns, escape sequences, and CLI errors; documented loop closure capture semantics.
 
 ## 0.5.0
 
-Модульная система, нативная стандартная библиотека, `Map`, дженерик-структуры,
-строгие JSON-диагностики, CLI-подкоманды и вторая фаза LiF.
+Добавлены модули, нативные пакеты `senko`/`kaltsit`/`w`, `Map`, generic structs, JSON diagnostics, CLI подкоманды и LiF phase 2.
 
-### Область изменений (скоуп)
-
-| Область | Статус |
-|---------|--------|
-| `import`: пакеты, `:as`, `:all`, файловые модули, `LUPUS_PATH` | добавлено |
-| Нативные пакеты `senko`, `kaltsit`, `w` | добавлено |
-| `Map` с порядком вставки | добавлено |
-| Дженерик-структуры `(defstruct (Node a) ...)` | добавлено |
-| JSON-диагностики на stderr, каталог кодов | добавлено |
-| CLI: `run`, `test`, `check`, `ast`, `eval` | добавлено |
-| LiF фаза 2: fuzz, oracle, UTF-8, карта покрытия | добавлено |
-| Python-FFI | заменено нативными пакетами |
-
-### Модули и импорт
-
-- `(import senko)` — одноуровневый импорт с префиксом `senko/`; `(import (senko math))`
-  сохранён для будущих мультимодульных пакетов (префикс — имя модуля).
-- `:as` переопределяет префикс: `(import senko :as math)` → `math/`.
-- `:all` вносит экспортируемые имена без префикса; конфликт — `import-collision`.
-- Файловые модули ищутся в `stdlib/<имя>.lupus` и каталогах `LUPUS_PATH`,
-  выполняются один раз (кэш по каноническому пути) и экспортируют только
-  `define-public`. Цикл импортов — `import-cycle`.
-- Нативные пакеты V0.5: `senko` (математика), `kaltsit` (файлы), `w` (тесты).
-
-### Map и дженерик-структуры
-
-- `Map` — упорядоченный по вставке список пар. Встроенные функции: `map`,
-  `map-get`, `map-keys`, `map-values`, `map-has?`, `map-set`; ключ NaN запрещён.
-- `(defstruct (Node a) (value a) (left (Option (Node a))))` — параметры-дженерики
-  парсятся без HM-проверки. Конструктор `(Node ...)` и аксессоры
-  `(Node-value n)` / `(node-value n)` работают без учёта регистра префикса.
-- Паттерны структур и кортежей проваливают совпадение целиком, если не совпал
-  хотя бы один подпаттерн.
-
-### Ошибки и CLI
-
-- stderr всегда содержит строгий JSON (§6): `severity`, `phase`, `code`,
-  `message`, `location`, `hint`, `context`. `--pretty` печатает человекочитаемый
-  рендер; `--json` имеет приоритет. `location` заполняется для `lex`/`parse`,
-  для `runtime`/`lint` — `null`.
-- Новые коды: `import-cycle`, `math-domain-error`, `const-non-literal`.
-- `lupus run` (или файл без подкоманды) линтит по умолчанию; `--no-lint` отключает.
-- `lupus check` проверяет лексер/парсер/линт без выполнения.
-- `lupus ast` печатает детерминированный JSON AST (§7).
-- `lupus eval "<выражение>"` вычисляет выражение и печатает значение.
-- `lupus test` выдаёт JSONL (`test-start`, `test-pass`/`test-fail`, `test-summary`),
-  поддерживает каталоги и `--verbose`; тесты изолированы по окружению.
-
-### LiF фаза 2
-
-- Fuzz-smoke: 10 000 детерминированных программ, таймаут 2 с; допустимы только
-  коды 0/1, код 1 обязан сопровождаться JSON-ошибкой.
-- Дифференциальный oracle против Lupus v0.4.0 (`scripts/fetch-oracle.sh`);
-  при отсутствии бинарника тест явно помечается SKIP.
-- Дополнительные UTF-8 golden-тесты (разбиение, эмодзи, escape-последовательности).
-- Карта покрытия расширена символами V0.5; negative-тесты сверяют код ошибки,
-  а не подстроку сообщения.
-- Fuzz выявил и исправил `RefCell already borrowed` при вложенном `defstruct`
-  в аргументах конструктора.
-
-### Бенчмарк
-
-`python3 validate_tasks.py` — **PASSED: 100/100**. Задачи V0.2–V0.4
-проверяются с `--no-lint`: они писались до линта и, например, определяют
-собственную `pow`.
-
-## 0.4.0
-
-Расширение языка поверх V0.3: числа с плавающей точкой, кортежи, пользовательские
-структуры, цикл `loop`/`exit`, а также выпускные ворота — тест-система LiF.
-
-### Область изменений (скоуп)
-
-| Область | Статус |
-|---------|--------|
-| Float: литералы, арифметика, деление IEEE, конверсии, равенство | добавлено |
-| Tuple: `(tuple ...)`, match-паттерн, равенство, печать | добавлено |
-| `defstruct`: конструктор, аксессоры, match-паттерн | добавлено |
-| `loop` / `exit` | добавлено |
-| Тест-система LiF (golden/negative/map покрытия) | добавлено |
-
-### Числа с плавающей точкой (Float)
-
-Литералы `3.14`, `2.5e-3`, `0.5` (литералы `Number::Float`); арифметика
-`int+int=int`, `float+float=float`, смешивание `int+float` — runtime-ошибка.
-Деление: `int/0` — ошибка; `float/0.0 → inf`, `float/(- 0.0) → -inf` (IEEE, без
-ошибки). `%` с float — ошибка. Конверсии `int->float`, `float->int` (усечение к
-нулю), `str->float`, `float->str`. Равенство: `(= 1 1.0) → false`.
-Унарный минус работает и для float: `(- x)` отрицает число с плавающей точкой,
-`(- 0.0 x)` — разность двух float (в т.ч. получение `-0.0` через `(- 0.0)`).
-
-### Кортежи (Tuple)
-
-`(tuple 1 "a" true)` — арность 0+ любая. Доступ только через match-паттерн
-`(tuple a b c)`; несовпадение арности — runtime-ошибка. Равенство поэлементное;
-печать `(tuple 1 "a")`.
-
-### Структуры (defstruct)
-
-`(defstruct point (x int) (y int))` — аннотации типов парсятся, но не проверяются.
-Автогенерация конструктора `(point 10 20)` и аксессоров `(point-x p)`. Аксессор на
-чужую структуру — ошибка. Дубликат имени поля — ошибка `duplicate-struct-field`.
-match-паттерн `((point x y) ...)` связывает поля позиционно.
-
-### Цикл loop/exit
-
-`(loop тело...)` — бесконечный цикл; `(exit n)` — немедленное завершение процесса
-с кодом n.
-
-### Тест-система LiF (выпускные ворота)
-
-`tests/golden/` (точный stdout, exit 0), `tests/negative/` (подстрока ошибки,
-exit ≠ 0) и `tests/coverage_map.toml` (карта покрытия: у каждого символа ≥1
-positive и ≥1 negative). Харнес `tests/lif.rs` прогоняет всё при `cargo test` и
-проваливает сборку при падении любого файла.
-
-### Бенчмарк
-
-См. раздел ниже: результат `validate_tasks.py`.
-
-### Устойчивость лексера: комментарий с одиночной `;`
-
-Одиночная `;` (не обязательно `;;`) теперь начинает комментарий до конца строки.
-Раньше одинокий `;` вне строки не потреблялся лексером и приводил к зависанию
-(бесконечный цикл токенизации). Символов с `;` в языке нет, поэтому семантика
-валидных программ не изменилась. Добавлен регрессионный тест и guard-таймаут
-5 секунд в харнесе LiF (никакой `.lupus` не может повесить `cargo test`).
-
-## 0.3.0
-
-Крупное расширение интерпретатора поверх V0.2.
-
-### Область изменений (скоуп)
-
-| Область | Статус |
-|---------|--------|
-| `cond` — многоусловный ветвитель | добавлено |
-| `for … in (range …)` — циклы | добавлено |
-| `let` — локальные связывания | добавлено |
-| `match` — сопоставление с образцом | добавлено |
-| `if-let` — условное связывание | добавлено |
-| `assert` — утверждения | добавлено |
-| Списки: `cons`/`head`/`tail`/`empty?`/`append` | добавлено/расширено |
-| `list-map`/`list-filter`/`list-fold` | добавлено |
-| Строки: `string-length`/`split`/`reverse` | добавлено |
-| `str->int` (Option) | добавлено |
-| Арифметика: `pow`/`min`/`max`/`abs`/`mod` | добавлено |
-| `Option`: `some`/`none`; `Result`: `success`/`failure` | добавлено |
-| `print` любого значения | добавлено |
-| UTF-8 строковые литералы (кириллица, эмодзи) | исправлено |
-
-### Исправлен баг UTF-8
-
-Устранён баг разбора и печати строковых литералов в UTF-8, присутствовавший в V0.2
-(раскрыт в Discussions репозитория). Строки с кириллицей и эмодзи теперь корректны:
-
-```lisp
-(print "привет 🐺")   ; → привет 🐺
-```
-
-### Бенчмарк
-
-Бенчмарк `merged-lupus-2bv2`: **81/100**, без регрессии к V0.2.
+### 0.5.0 (English)
+Added modules, native `senko`/`kaltsit`/`w` packages, `Map`, generic structs, JSON diagnostics, CLI subcommands, and LiF phase 2.
