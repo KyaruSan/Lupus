@@ -1,59 +1,77 @@
-Релиз: https://github.com/KUARU-dotcom/Lupus/releases/tag/v0.5.0
+# Lupus V0.7.0 — инструментарий качества
 
-## Коротко
+Релиз: [v0.7.0](https://github.com/KUARU-dotcom/Lupus/releases/tag/v0.7.0)
 
-V0.5.0 — самый большой релиз в истории проекта. Добавлена модульная система
-(senko/kaltsit/w), нативная стандартная библиотека, Map, дженерик-структуры,
-JSON-ошибки по спеке §6, CLI-подкоманды и фаза 2 тест-системы LiF (fuzz 10 000
-программ, oracle-дифференциал против v0.4.0).
+## Что это
 
-## Ключевые фичи
+Lupus — экспериментальный Lisp-подобный язык и tree-walk интерпретатор на Rust, изначально ориентированный на генерацию кода языковыми моделями. V0.7.0 — инфраструктурный релиз: ядро интерпретатора не менялось, добавлены инструменты проверки качества и release-гейты.
 
-- **Модули**: `(import senko)`, `:as`/`:all`, файловые модули с кэшем
-- **Stdlib**: senko (math), kaltsit (file), w (test) — нативно в Rust
-- **Типы**: Map, дженерик-структуры `(defstruct (Node a) ...)`
-- **JSON-ошибки**: stderr всегда JSON, `--pretty` для людей
-- **CLI**: run / test / check / ast / eval
-- **LiF фаза 2**: fuzz 10 000 программ, oracle 104 файла (92 PASS / 0 FAIL)
+## Изменения
 
-## Цифры
+- Grammar-based генератор (`src/generator.rs`): 10 000/10 000 сгенерированных программ проходят с exit 0; заявленный рост валидности 43.79% → 100%.
+- Property-тесты (`src/property.rs`): 9 свойств, 1000 прогонов.
+- AST shrinking (`src/shrinker.rs`): подтверждённый пример 500 строк → 1.
+- Differential fuzzing (`src/differential.rs`): 182 случая, 165 сравнено, 159 идентичных, 6 ожидаемых различий, 0 неожиданных, 17 пропущено.
+- Добавлены release-гейты; GC pause regression threshold — 20 000 µs в release-тесте.
 
-- 198 тестов (cargo test), 0 failed
-- 34 golden + 108 negative файлов
-- Fuzz 10 000 программ за 40 секунд, 0 паник
-- Clippy 0 warnings, fmt чистый
-- validate_tasks.py: 100/100
-- Покрытие спеки V1.0: ~65–70% (было 35% в V0.4)
+## Проверки
 
-## Кто делал
-
-- **Архитектура**: Qwen3.8 Max / Qwen3.7 Max
-- **Код**: DeepSeek V4.1 Flash 1017 через OpenCode
-- **Аудит**: NikoGPT (github.com/nikogpt-bot; мультимодельная агентская платформа,
-  аудит выполнен на DeepSeek V4.1 Flash 1017) — независимый аудит rc1/rc2,
-  нашёл и помог закрыть блокеры (паники на i64::MIN, `(exit 256)`,
-  Rust-Debug в тестовом выводе)
-
-Стоимость релиза: ~$0.20 (все агентские сессии суммарно).
+В релизном описании зафиксировано: 321 тест, clippy и fmt чистые, `validate_tasks.py` 100/100; CI run `40913572803` — success. См. [Release Notes](./RELEASE_NOTES.md) и [CHANGELOG](./CHANGELOG.md).
 
 ## Установка
-
-Скачать Linux/Windows бинарники из релиза выше, либо собрать из исходников:
 
 ```bash
 git clone https://github.com/KUARU-dotcom/Lupus.git
 cd Lupus
 cargo build --release
-./target/release/lupus examples/v05_modules.lupus
+./target/release/lupus --version
 ```
 
-## Что дальше
+Готовые архивы и SHA256 опубликованы в [релизе v0.7.0](https://github.com/KUARU-dotcom/Lupus/releases/tag/v0.7.0).
 
-V0.6: texas (net), lappland (error injection), amiya (async), kennel (host-API
-для встраивания в игры/приложения).
+## Документация
 
-## Ссылки
+- [Спецификация V1.0 (RU)](./docs/specification-v1.0.md)
+- [Specification V1.0 (EN)](./docs/specification-v1.0-english.md)
+- [ERRATA (RU + English summary)](./docs/ERRATA.md)
+- [Release Notes (RU + EN)](./RELEASE_NOTES.md)
 
-- [Релиз v0.5.0](https://github.com/KUARU-dotcom/Lupus/releases/tag/v0.5.0)
-- [Спецификация V1.0](https://github.com/KUARU-dotcom/Lupus/blob/main/docs/specification-v1.0.md)
-- [ERRATA](https://github.com/KUARU-dotcom/Lupus/blob/main/docs/ERRATA.md)
+---
+
+# Lupus V0.7.0 — Quality tooling
+
+Release: [v0.7.0](https://github.com/KUARU-dotcom/Lupus/releases/tag/v0.7.0)
+
+## Overview
+
+Lupus is an experimental Lisp-like language with a Rust tree-walk interpreter, originally designed with LLM code generation in mind. V0.7.0 is an infrastructure release: the interpreter core did not change; quality-checking tools and release gates were added.
+
+## Changes
+
+- Grammar-based generator (`src/generator.rs`): all 10,000 generated programs exit successfully; the reported validity rate rises from 43.79% to 100%.
+- Property tests (`src/property.rs`): 9 semantic properties, 1,000 runs.
+- AST shrinking (`src/shrinker.rs`): a confirmed example shrinks from 500 lines to 1.
+- Differential fuzzing (`src/differential.rs`): 182 cases, 165 compared, 159 identical, 6 expected differences, 0 unexpected, 17 skipped.
+- Release gates added; the GC pause regression threshold is 20,000 µs in the release test.
+
+## Checks
+
+The release notes record 321 tests, clean clippy/fmt, `validate_tasks.py` 100/100, and successful CI run `40913572803`. See [Release Notes](./RELEASE_NOTES.md) and [CHANGELOG](./CHANGELOG.md).
+
+## Install
+
+```bash
+git clone https://github.com/KUARU-dotcom/Lupus.git
+cd Lupus
+cargo build --release
+./target/release/lupus --version
+```
+
+Prebuilt archives and SHA256 checksums are published in the [v0.7.0 release](https://github.com/KUARU-dotcom/Lupus/releases/tag/v0.7.0).
+
+## Documentation
+
+- [Specification V1.0 (Russian)](./docs/specification-v1.0.md)
+- [Specification V1.0 (English)](./docs/specification-v1.0-english.md)
+- [ERRATA (Russian + English summary)](./docs/ERRATA.md)
+- [Release Notes (Russian + English)](./RELEASE_NOTES.md)
