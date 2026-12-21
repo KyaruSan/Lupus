@@ -1,65 +1,37 @@
 # Release Notes — Lupus V0.7.0
 
-Дата: 2026-10-29
-Тег: v0.7.0
+Дата: 2026-10-29  
+Тег: `v0.7.0`  
 Коммит: см. тег `v0.7.0`
 
 ## Что нового
 
-### Инструментарий качества V0.7
+V0.7.0 — инфраструктурная итерация: ядро интерпретатора не менялось, добавлены инструменты качества и release-гейты.
 
-V0.7.0 — релиз «инструментальной» итерации: ядро интерпретатора не менялось,
-но появились инфраструктура проверки качества и release-гейты.
-
-| Направление | Что появилось | Итог |
+| Направление | Изменение | Результат |
 |---|---|---|
-| Grammar-based fuzzing | `src/generator.rs` | валидность программ **43.79% → 100%** |
-| Property-based testing | `src/property.rs` | **9 свойств** семантики |
-| Shrinking | `src/shrinker.rs` | 500-строчный фейл → **1 строка** |
-| Differential fuzzing | `src/differential.rs` | **165** сравнений с V0.5.2, **0 unexpected** |
+| Grammar-based fuzzing | `src/generator.rs` | валидность 43.79% → 100% |
+| Property-based tests | `src/property.rs` | 9 свойств, 1000 прогонов |
+| AST shrinking | `src/shrinker.rs` | пример 500 строк → 1 |
+| Differential fuzzing | `src/differential.rs` | total=182, compared=165, identical=159, expected=6, unexpected=0, skipped=17 |
+| Release gates | CI | отдельный `release-gates` job |
+| GC regression | `tests/memory.rs` | порог паузы 20 000 µs в release-профиле |
 
-Плюс:
+## Проверки
 
-- **Фикс порога паузы GC.** Тест `tests/memory.rs::memory_leak_containers`
-  теперь проверяет паузу в release-сборке с порогом **20 000 µs**
-  (`LUPUS_GC_PAUSE_LIMIT_US` можно поднять на медленном CPU). Проверку утечки
-  не трогали — она проходит.
-- **CI:** отдельный `release-gates` job для release-прогона по `memory`,
-  `gc_performance`, `property`, `differential` и `shrinker`; job
-  `windows-build` — сборка и тесты на настоящей Windows (`windows-latest`,
-  host MSVC). Debug-джоб остался без изменений.
-
-## Почему V0.7.0, а не 0.6.1
-
-- появились новые модули и гейты;
-- обновилась тестовая база и CI;
-- поведение интерпретатора не менялось, но сборка теперь проверяется и в
-  release-профиле.
+- `cargo test --locked --no-fail-fast`: 321 passed / 0 failed, 25 сюит (debug и release).
+- `cargo clippy --all-targets -- -D warnings` — чисто.
+- `cargo fmt --check` — чисто.
+- `python3 validate_tasks.py` — `PASSED: 100/100`.
+- Генератор: 10 000/10 000 программ, 0 паник и таймаутов.
+- CI run `40913572803` на HEAD `41d5059`: `gate`, `release-gates`, `windows-build` — success.
 
 ## Известные ограничения
 
-- **GC-пауза.** Тест `memory_leak_containers` проверяет паузу GC только в
-  release-сборке: в debug-сборке трассировка ощутимо медленнее. Порог 20 мс
-  выбран с запасом, чтобы ловить деградацию на порядок, а не шум.
-- HM-тайпчекер не реализован (V1.0). Аннотации типов проверяются
-  синтаксически.
-- Tensor (`exusiai`) отложен в V2.0.
-- **Windows.** Релизный `.zip` собирается на машине мейнтейнера (CachyOS)
-  через `./build_release.sh <version>` (кросс-компиляция mingw-w64) или через
-  `Dockerfile.release`. Job `windows-build` в CI проверяет сборку и тесты на
-  настоящей Windows, но не производит релизный артефакт. До V0.7.0
-  Windows-сборка в CI не проверялась вообще.
-- macOS-сборка не поставляется (нужен Apple SDK).
-
-## Метрики
-
-| Метрика | V0.6.0 | V0.7.0 | Δ |
-|---|---|---|---|
-| Валидность генератора | 43.79% | **100%** | +56.21 п.п. |
-| Property-свойств | 0 | 9 | +9 |
-| AST-shrink | — | 500 → 1 строк | новое |
-| Differential-корпус | 0 | 165 сравнений | +165 |
-| Неожиданных расхождений | — | **0** | — |
+- Differential сравнение требует внешний baseline v0.5.2; 17 файлов пропускаются из-за использования возможностей после baseline.
+- Release CI запускает memory, GC performance, property, differential и shrinker; fuzz и oracle не входят в release-профиль.
+- Измерения wall-time могут зависеть от нагрузки; порог паузы GC настраивается через `LUPUS_GC_PAUSE_LIMIT_US`.
+- macOS-артефакт не поставляется (требуется Apple SDK).
 
 ## Установка
 
@@ -69,22 +41,65 @@ tar xzf lupus-v0.7.0-linux-x86_64.tar.gz
 ./lupus --version
 ```
 
-Из исходников:
-
-```bash
-git clone https://github.com/KUARU-dotcom/Lupus.git
-cd Lupus && cargo build --release
-./target/release/lupus --version
-```
-
-## Разработка
-
-- **Архитектура и спецификация**: Qwen3.8 Max / Qwen3.7 Max
-- **Реализация**: DeepSeek V4.1 Flash
-- **Аудит и фаззинг**: NikoGPT (github.com/nikogpt-bot; мультимодельная
-  агентская платформа, аудит выполнен на DeepSeek V4.1 Flash 1017)
+Windows-архив и SHA256SUMS доступны в [релизе v0.7.0](https://github.com/KUARU-dotcom/Lupus/releases/tag/v0.7.0). Из исходников: `cargo build --release`.
 
 ## Документация
 
-- [Спецификация V1.0](docs/specification-v1.0.md)
-- [Отступления от спеки (ERRATA)](docs/ERRATA.md)
+- [Спецификация V1.0 (RU)](./docs/specification-v1.0.md)
+- [Specification V1.0 (EN)](./docs/specification-v1.0-english.md)
+- [ERRATA (RU + English summary)](./docs/ERRATA.md)
+- [CHANGELOG](./CHANGELOG.md)
+
+---
+
+# Release Notes — Lupus V0.7.0 (English)
+
+Date: 2026-10-29  
+Tag: `v0.7.0`  
+Commit: see tag `v0.7.0`
+
+## Highlights
+
+V0.7.0 is an infrastructure iteration: the interpreter core did not change; quality tooling and release gates were added.
+
+| Area | Change | Result |
+|---|---|---|
+| Grammar-based fuzzing | `src/generator.rs` | validity 43.79% → 100% |
+| Property-based tests | `src/property.rs` | 9 properties, 1,000 runs |
+| AST shrinking | `src/shrinker.rs` | example reduced from 500 lines to 1 |
+| Differential fuzzing | `src/differential.rs` | total=182, compared=165, identical=159, expected=6, unexpected=0, skipped=17 |
+| Release gates | CI | dedicated `release-gates` job |
+| GC regression | `tests/memory.rs` | 20,000 µs pause threshold in release profile |
+
+## Checks
+
+- `cargo test --locked --no-fail-fast`: 321 passed / 0 failed, 25 suites (debug and release).
+- `cargo clippy --all-targets -- -D warnings` — clean.
+- `cargo fmt --check` — clean.
+- `python3 validate_tasks.py` — `PASSED: 100/100`.
+- Generator: 10,000/10,000 programs, 0 panics and timeouts.
+- CI run `40913572803` on HEAD `41d5059`: `gate`, `release-gates`, and `windows-build` succeeded.
+
+## Known limitations
+
+- Differential comparison needs an external v0.5.2 baseline; 17 files are skipped because they use features newer than the baseline.
+- Release CI runs memory, GC performance, property, differential, and shrinker tests; fuzz and oracle are not part of the release profile.
+- Wall-time measurements depend on system load; the GC pause threshold can be tuned with `LUPUS_GC_PAUSE_LIMIT_US`.
+- No macOS artifact is provided (an Apple SDK is required).
+
+## Install
+
+```bash
+wget https://github.com/KUARU-dotcom/Lupus/releases/download/v0.7.0/lupus-v0.7.0-linux-x86_64.tar.gz
+tar xzf lupus-v0.7.0-linux-x86_64.tar.gz
+./lupus --version
+```
+
+The Windows archive and SHA256SUMS are available in the [v0.7.0 release](https://github.com/KUARU-dotcom/Lupus/releases/tag/v0.7.0). To build from source, run `cargo build --release`.
+
+## Documentation
+
+- [Specification V1.0 (RU)](./docs/specification-v1.0.md)
+- [Specification V1.0 (EN)](./docs/specification-v1.0-english.md)
+- [ERRATA (Russian + English summary)](./docs/ERRATA.md)
+- [CHANGELOG](./CHANGELOG.md)
