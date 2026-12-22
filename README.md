@@ -1,73 +1,65 @@
-# Lupus V0.7.0
+# Lupus V0.7.0 — инструментарий качества / Quality tooling
 
-Репозиторий экспериментального Lisp-подобного языка и tree-walk-интерпретатора на Rust, изначально созданного для экспериментов с генерацией кода LLM. Текущий релиз — **V0.7.0**. Готовые сборки — в [Releases](https://github.com/KUARU-dotcom/Lupus/releases).
+Релиз / Release: [v0.7.0](https://github.com/KUARU-dotcom/Lupus/releases/tag/v0.7.0)
 
-## V0.7.0 — инструменты качества
+## Что это
 
-- Grammar-based генератор: 10 000/10 000 программ прошли с exit 0.
-- 9 property-тестов, AST shrinking и differential fuzzing.
-- Отдельные release-гейты; регрессионная проверка GC в release-профиле.
-- Подробности: [CHANGELOG](./CHANGELOG.md), [Release Notes (RU + EN)](./RELEASE_NOTES.md), [описание для Discussion (RU + EN)](./DISCUSSION_BODY.md).
+Lupus — экспериментальный Lisp-подобный язык и tree-walk-интерпретатор на Rust, изначально ориентированный на генерацию кода языковыми моделями. V0.7.0 — инфраструктурный релиз тест-системы: ядро интерпретатора не менялось, добавлены инструменты проверки качества и release-гейты.
 
-## Возможности языка
+## Что вошло
 
-Интерпретатор включает модули и нативную stdlib, `Map`, структуры и шаблоны, JSON-диагностики, CLI-команды `run`/`test`/`check`/`ast`/`eval`, консервативный GC, TCP/UDP (`texas`), async (`amiya`), host API `kennel` и профили/лимиты выполнения. Подробности и осознанные отличия от спецификации — в [ERRATA](./docs/ERRATA.md).
+- **Grammar-based генератор** (`src/generator.rs`): 10 000/10 000 сгенерированных программ проходят с exit 0; заявленный рост валидности — 43.79% → 100%.
+- **Property-тесты** (`src/property.rs`): 9 свойств, 1000 прогонов.
+- **AST shrinking** (`src/shrinker.rs`): подтверждённый пример сокращён с 500 строк до 1.
+- **Differential fuzzing** (`src/differential.rs`): 182 случая, 165 сравнено, 159 идентичных, 6 ожидаемых различий, 0 неожиданных, 17 пропущено.
+- Добавлены release-гейты; порог GC pause regression — 20 000 µs в release-тесте.
 
-## Быстрый старт
+## Проверки
 
-```bash
-git clone https://github.com/KUARU-dotcom/Lupus.git
-cd Lupus
-cargo build --release
-./target/release/lupus --version
-./target/release/lupus examples/v05_demo.lupus
-```
+- `cargo test --locked --no-fail-fast`: 321 passed / 0 failed, 25 сюит (debug и release).
+- `cargo clippy --all-targets -- -D warnings` и `cargo fmt --check` — чисто.
+- `validate_tasks.py` — `PASSED: 100/100`.
+- Fuzz: 10 000/10 000 валидных программ, 0 паник, 0 таймаутов.
+- CI run `40913572803` на HEAD `41d5059`: `gate`, `release-gates`, `windows-build` — success.
 
-Требуется Rust stable (edition 2021). Готовые архивы Linux/Windows и контрольные суммы — на странице [v0.7.0](https://github.com/KUARU-dotcom/Lupus/releases/tag/v0.7.0).
-
-## Документация
-
-- [Спецификация V1.0 — русский](./docs/specification-v1.0.md)
-- [Specification V1.0 — English](./docs/specification-v1.0-english.md)
-- [ERRATA — русский + английский](./docs/ERRATA.md)
-- [Правила ветвления / Branching](./docs/BRANCHING.md)
-- [Политика релизов / Release policy](./docs/RELEASE_POLICY.md)
-- [Шпаргалка Lupus (English only)](./lupus_cheatsheet.txt)
-
----
-
-# Lupus V0.7.0
-
-An experimental Lisp-like language and Rust tree-walk interpreter, originally created for experiments in LLM code generation. The current release is **V0.7.0**. Prebuilt binaries are available in [Releases](https://github.com/KUARU-dotcom/Lupus/releases).
-
-## V0.7.0 — quality tooling
-
-- Grammar-based generator: all 10,000 generated programs exited successfully.
-- 9 property tests, AST shrinking, and differential fuzzing.
-- Dedicated release gates and a GC regression check in the release profile.
-- Details: [CHANGELOG](./CHANGELOG.md), [Release Notes (RU + EN)](./RELEASE_NOTES.md), and [Discussion body (RU + EN)](./DISCUSSION_BODY.md).
-
-## Language features
-
-The interpreter includes modules and a native standard library, `Map`, structs and patterns, JSON diagnostics, `run`/`test`/`check`/`ast`/`eval` CLI commands, conservative GC, TCP/UDP (`texas`), async (`amiya`), the `kennel` host API, and runtime profiles/limits. See [ERRATA](./docs/ERRATA.md) for intentional differences from the specification.
-
-## Quick start
+## Установка
 
 ```bash
 git clone https://github.com/KUARU-dotcom/Lupus.git
 cd Lupus
 cargo build --release
 ./target/release/lupus --version
-./target/release/lupus examples/v05_demo.lupus
-```
-
-Requires stable Rust (edition 2021). Linux/Windows archives and checksums are on the [v0.7.0 release page](https://github.com/KUARU-dotcom/Lupus/releases/tag/v0.7.0).
-
-## Documentation
-
-- [Specification V1.0 — Russian](./docs/specification-v1.0.md)
-- [Specification V1.0 — English](./docs/specification-v1.0-english.md)
-- [ERRATA — Russian + English](./docs/ERRATA.md)
-- [Branching](./docs/BRANCHING.md)
-- [Release policy](./docs/RELEASE_POLICY.md)
-- [Lupus cheatsheet (English only)](./lupus_cheatsheet.txt)
+Готовые бинарники и SHA256 опубликованы в релизе v0.7.0 (https://github.com/KUARU-dotcom/Lupus/releases/tag/v0.7.0).
+Документация
+Спецификация V1.0 (русская)
+Спецификация V1.0 (английская)
+ERRATA (русский текст и английское резюме)
+Release Notes (русский и английский)
+CHANGELOG
+Lupus V0.7.0 — Quality tooling
+Overview
+Lupus is an experimental Lisp-like language with a Rust tree-walk interpreter, originally designed with LLM code generation in mind. V0.7.0 is an infrastructure release for the test system: the interpreter core is unchanged, while quality-checking tools and release gates have been added.
+What’s included
+Grammar-based generator (src/generator.rs): all 10,000 generated programs exit successfully; the reported validity rate rises from 43.79% to 100%.
+Property tests (src/property.rs): 9 properties, 1,000 runs.
+AST shrinking (src/shrinker.rs): a confirmed example shrinks from 500 lines to 1.
+Differential fuzzing (src/differential.rs): 182 cases, 165 compared, 159 identical, 6 expected differences, 0 unexpected, 17 skipped.
+Release gates added; the GC pause regression threshold is 20,000 µs in the release test.
+Checks
+cargo test --locked --no-fail-fast: 321 passed / 0 failed, 25 suites (debug and release).
+cargo clippy --all-targets -- -D warnings and cargo fmt --check — clean.
+validate_tasks.py — PASSED: 100/100.
+Fuzz: 10,000/10,000 valid programs, 0 panics, 0 timeouts.
+CI run 40913572803 on HEAD 41d5059: gate, release-gates, and windows-build — success.
+Installation
+git clone https://github.com/KUARU-dotcom/Lupus.git
+cd Lupus
+cargo build --release
+./target/release/lupus --version
+Prebuilt binaries and SHA256 checksums are published in the v0.7.0 release (https://github.com/KUARU-dotcom/Lupus/releases/tag/v0.7.0).
+Documentation
+Specification V1.0 (Russian)
+Specification V1.0 (English)
+ERRATA (Russian text and English summary)
+Release Notes (Russian and English)
+CHANGELOG
