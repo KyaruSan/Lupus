@@ -31,39 +31,42 @@ CONTROL FLOW
     (print (int->str i))
     (set! i (+ i 1)))
 
-ARITHMETIC  integers only, no float
+ARITHMETIC
   (+ a b)   (- a b)   (* a b)   (/ a b)   (% a b)
-  (- 5)              unary minus → -5   NEVER write -5 directly!
+  (- 5)              unary minus → -5
   (/ 7 2)            → 3   (integer division)
   (% 7 2)            → 1   (modulo/remainder)
+  Float literals: 3.14, 2.5e-3; use (- x) for unary negation
 
-COMPARISON  returns true/false
+COMPARISON
   (= a b)  (!= a b)  (< a b)  (> a b)  (<= a b)  (>= a b)
 
-LOGIC  short-circuit evaluation
+LOGIC
   (and a b)   (or a b)   (not a)
+  and/or short-circuit and return operand values; only false and none are falsey
 
 STRINGS & I/O
   (print "text")             print with newline
   (int->str 42)              → "42"
-  (string-append "a" "b")   → "ab"   any number of args
-  (print (int->str n))       print a number
-  (print (string-append "Result: " (int->str n)))
+  (string-append "a" "b")   → "ab"
 
 LISTS
   (list 1 2 3)               create list
-  (nth lst 0)                first element (0-based index)
+  (nth lst 0)                first element (0-based; out of bounds is an error)
   (length lst)               number of elements
-  (define lst (list 3 1 4))
-  (nth lst 1)                → 1
+  (head lst) / (tail lst)    first / remaining items
+
+MAPS, STRUCTS & MODULES
+  (map (tuple "a" 1))        ordered map
+  (map-get m "a")            retrieve value
+  (import senko)              import native package; names use senko/ prefix
+  (import util :all)          import exported names without prefix
 
 COMMON PATTERNS
 
 Recursion:
   (define (factorial n)
-    (if (= n 0)
-      1
-      (* n (factorial (- n 1)))))
+    (if (= n 0) 1 (* n (factorial (- n 1)))))
 
 Mutable accumulator:
   (define-mutable sum 0)
@@ -71,29 +74,10 @@ Mutable accumulator:
   (while (<= i 10)
     (set! sum (+ sum i))
     (set! i (+ i 1)))
-  (print (int->str sum))
-
-Recursive list sum:
-  (define (sum-list lst i acc)
-    (if (= i (length lst))
-      acc
-      (sum-list lst (+ i 1) (+ acc (nth lst i)))))
-  (print (int->str (sum-list (list 1 2 3) 0 0)))
-
-Closure:
-  (define (make-counter)
-    (define-mutable n 0)
-    (lambda ()
-      (set! n (+ n 1))
-      n))
-  (define c (make-counter))
-  (print (int->str (c)))    → 1
-  (print (int->str (c)))    → 2
 
 CRITICAL RULES
-  ✗ WRONG: -5   x+1   if(x>0)   x = 1   for i in range(5)
-  ✓ RIGHT: (- 5)  (+ x 1)  (if (> x 0) ...)  (set! x 1)  (while ...)
-  - No float numbers
-  - No Python/C/Java syntax
-  - Every expression needs parentheses
-  - Output ONLY Lupus code, no markdown, no explanation
+  ✗ WRONG: -5   x+1   if(x>0)   x = 1
+  ✓ RIGHT: (- 5)  (+ x 1)  (if (> x 0) ...)  (set! x 1)
+  - Prefix notation: every call is a parenthesized form
+  - Mutable variables require define-mutable before set!
+  - Output Lupus code only when asked to generate a solution
